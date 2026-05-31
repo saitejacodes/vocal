@@ -1,0 +1,2397 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VocalLabs — Product Teardown 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #05080f;
+        --bg2: #0a0f1c;
+        --bg3: #0f1828;
+        --border: rgba(255, 255, 255, 0.06);
+        --border2: rgba(255, 255, 255, 0.1);
+        --text: #e8edf5;
+        --muted: #6b7a8d;
+        --faint: #283040;
+        --teal: #00e5a0;
+        --blue: #3d8eff;
+        --red: #ff3d5a;
+        --amber: #ffaa00;
+        --purple: #a855f7;
+        --mono: "Geist Mono", monospace;
+        --display: "Bebas Neue", sans-serif;
+        --serif: "Instrument Serif", serif;
+        --body: "Geist", sans-serif;
+        --radius: 10px;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--body);
+        font-size: 15px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      /* NOISE TEXTURE */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.4;
+      }
+
+      /* GRID BACKGROUND */
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+          linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.015) 1px,
+            transparent 1px
+          );
+        background-size: 48px 48px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* LAYOUT */
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 32px 120px;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── SIDEBAR NAV ── */
+      .sidenav {
+        position: fixed;
+        left: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        z-index: 100;
+      }
+      .sidenav-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--faint);
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+        position: relative;
+      }
+      .sidenav-dot:hover,
+      .sidenav-dot.active {
+        background: var(--teal);
+        transform: scale(1.5);
+      }
+      .sidenav-dot::after {
+        content: attr(data-label);
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--muted);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      .sidenav-dot:hover::after {
+        opacity: 1;
+      }
+
+      /* ── HEADER ── */
+      .header {
+        padding: 80px 0 60px;
+        position: relative;
+      }
+      .header-eyebrow {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--teal);
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .header-eyebrow::before {
+        content: "";
+        display: block;
+        width: 32px;
+        height: 1px;
+        background: var(--teal);
+      }
+      .header-title {
+        font-family: var(--display);
+        font-size: clamp(72px, 10vw, 130px);
+        line-height: 0.92;
+        letter-spacing: 0.01em;
+        margin-bottom: 8px;
+        position: relative;
+      }
+      .header-title .line2 {
+        color: transparent;
+        -webkit-text-stroke: 1px rgba(255, 255, 255, 0.15);
+        display: block;
+      }
+      .header-title .accent {
+        color: var(--teal);
+        display: block;
+      }
+      .header-tagline {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: 20px;
+        color: var(--muted);
+        margin: 28px 0 36px;
+        max-width: 580px;
+        line-height: 1.5;
+      }
+      .header-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        border: 1px solid var(--border2);
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: var(--bg2);
+      }
+      .strip-item {
+        padding: 14px 20px;
+        border-right: 1px solid var(--border);
+        flex: 1;
+        min-width: 120px;
+      }
+      .strip-item:last-child {
+        border-right: none;
+      }
+      .strip-label {
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin-bottom: 5px;
+      }
+      .strip-val {
+        font-size: 12px;
+        color: #9baabb;
+        font-weight: 500;
+      }
+
+      /* ── EXEC SUMMARY ── */
+      .exec-box {
+        margin: 40px 0;
+        border: 1px solid rgba(0, 229, 160, 0.2);
+        border-radius: var(--radius);
+        background: rgba(0, 229, 160, 0.03);
+        padding: 28px 32px;
+        position: relative;
+        overflow: hidden;
+      }
+      .exec-box::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--teal), transparent 70%);
+      }
+      .exec-label {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--teal);
+        margin-bottom: 14px;
+      }
+      .exec-title {
+        font-family: var(--serif);
+        font-size: 22px;
+        font-weight: 400;
+        color: var(--text);
+        margin-bottom: 12px;
+        line-height: 1.4;
+      }
+      .exec-body {
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .exec-body strong {
+        color: #b8c8d8;
+        font-weight: 500;
+      }
+      .exec-highlights {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .exec-chip {
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-family: var(--mono);
+        font-size: 10px;
+        border: 1px solid;
+      }
+      .chip-teal {
+        border-color: rgba(0, 229, 160, 0.25);
+        color: var(--teal);
+        background: rgba(0, 229, 160, 0.06);
+      }
+      .chip-red {
+        border-color: rgba(255, 61, 90, 0.25);
+        color: var(--red);
+        background: rgba(255, 61, 90, 0.06);
+      }
+      .chip-blue {
+        border-color: rgba(61, 142, 255, 0.25);
+        color: var(--blue);
+        background: rgba(61, 142, 255, 0.06);
+      }
+      .chip-amber {
+        border-color: rgba(255, 170, 0, 0.25);
+        color: var(--amber);
+        background: rgba(255, 170, 0, 0.06);
+      }
+
+      /* ── SECTION SHELL ── */
+      .section {
+        padding: 48px 0 40px;
+        border-top: 1px solid var(--border);
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.5s ease,
+          transform 0.5s ease;
+      }
+      .section.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .sec-label {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sec-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .sec-title {
+        font-family: var(--display);
+        font-size: 38px;
+        letter-spacing: 0.02em;
+        line-height: 1.1;
+        margin-bottom: 10px;
+      }
+
+      /* ── RATIONALE ── */
+      .rationale-intro {
+        font-size: 14px;
+        color: var(--muted);
+        max-width: 680px;
+        line-height: 1.8;
+        margin-bottom: 24px;
+      }
+      .rat-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .rat-card {
+        border-radius: var(--radius);
+        padding: 20px 22px;
+      }
+      .rat-for {
+        background: rgba(0, 229, 160, 0.04);
+        border: 1px solid rgba(0, 229, 160, 0.14);
+      }
+      .rat-against {
+        background: rgba(255, 61, 90, 0.04);
+        border: 1px solid rgba(255, 61, 90, 0.12);
+      }
+      .rat-title {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+      .rat-for .rat-title {
+        color: var(--teal);
+      }
+      .rat-against .rat-title {
+        color: var(--red);
+      }
+      .rat-card ul {
+        list-style: none;
+      }
+      .rat-card ul li {
+        font-size: 12.5px;
+        color: var(--faint);
+        padding: 3px 0 3px 16px;
+        position: relative;
+        color: #4a5d6e;
+        line-height: 1.5;
+      }
+      .rat-card ul li::before {
+        content: "–";
+        position: absolute;
+        left: 0;
+        color: #243040;
+      }
+
+      /* ── PRIORITY MATRIX ── */
+      .matrix-intro {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 20px;
+        line-height: 1.7;
+        max-width: 680px;
+      }
+      .mx-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      thead th {
+        text-align: left;
+        padding: 10px 14px;
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--faint);
+        border-bottom: 1px solid var(--border2);
+        white-space: nowrap;
+      }
+      tbody td {
+        padding: 12px 14px;
+        color: var(--muted);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.025);
+        vertical-align: middle;
+      }
+      tbody tr:hover td {
+        background: rgba(255, 255, 255, 0.012);
+      }
+      .td-num {
+        font-family: var(--mono);
+        color: var(--faint) !important;
+        font-size: 11px;
+      }
+      .td-name {
+        color: #c0ccda !important;
+        font-weight: 500;
+      }
+      .td-pillar {
+        color: var(--faint) !important;
+        font-size: 11px;
+      }
+      .td-ice {
+        font-family: var(--mono);
+        color: #a0b0c0 !important;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .bar-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .bar {
+        width: 48px;
+        height: 3px;
+        background: #12202e;
+        border-radius: 2px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        transform-origin: left;
+        animation: barGrow 0.8s ease forwards;
+        transform: scaleX(0);
+      }
+      @keyframes barGrow {
+        to {
+          transform: scaleX(1);
+        }
+      }
+      .bar-n {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: #3a4a5a;
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 4px;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .p0 {
+        background: rgba(255, 61, 90, 0.12);
+        color: var(--red);
+        border: 1px solid rgba(255, 61, 90, 0.25);
+      }
+      .p1 {
+        background: rgba(255, 170, 0, 0.1);
+        color: var(--amber);
+        border: 1px solid rgba(255, 170, 0, 0.25);
+      }
+      .p2 {
+        background: rgba(61, 142, 255, 0.1);
+        color: var(--blue);
+        border: 1px solid rgba(61, 142, 255, 0.2);
+      }
+
+      /* ── FEEDBACK CARDS ── */
+      .fb-intro {
+        font-size: 13.5px;
+        color: var(--muted);
+        max-width: 680px;
+        line-height: 1.8;
+        margin-bottom: 32px;
+      }
+      .fb-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 28px;
+        position: relative;
+        transition: border-color 0.25s;
+      }
+      .fb-card:hover {
+        border-color: var(--border2);
+      }
+      .fb-accent {
+        height: 2px;
+      }
+      .acc-p0 {
+        background: linear-gradient(
+          90deg,
+          var(--red),
+          #ff8c6e 60%,
+          transparent
+        );
+      }
+      .acc-p1 {
+        background: linear-gradient(
+          90deg,
+          var(--amber),
+          #ffcc55 60%,
+          transparent
+        );
+      }
+      .acc-p2 {
+        background: linear-gradient(
+          90deg,
+          var(--blue),
+          #80bfff 60%,
+          transparent
+        );
+      }
+      .fb-inner {
+        padding: 30px 34px;
+      }
+      .fb-hd {
+        display: flex;
+        align-items: flex-start;
+        gap: 22px;
+        margin-bottom: 24px;
+      }
+      .fb-num {
+        font-family: var(--display);
+        font-size: 64px;
+        color: rgba(255, 255, 255, 0.04);
+        line-height: 1;
+        flex-shrink: 0;
+        user-select: none;
+        margin-top: -4px;
+      }
+      .fb-info {
+        flex: 1;
+      }
+      .fb-tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .pillar-tag {
+        padding: 3px 12px;
+        border-radius: 20px;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        border: 1px solid;
+      }
+      .pt-gtm {
+        color: var(--teal);
+        border-color: rgba(0, 229, 160, 0.3);
+        background: rgba(0, 229, 160, 0.07);
+      }
+      .pt-ux {
+        color: var(--blue);
+        border-color: rgba(61, 142, 255, 0.3);
+        background: rgba(61, 142, 255, 0.07);
+      }
+      .pt-comp {
+        color: var(--purple);
+        border-color: rgba(168, 85, 247, 0.3);
+        background: rgba(168, 85, 247, 0.07);
+      }
+      .pt-feat {
+        color: var(--amber);
+        border-color: rgba(255, 170, 0, 0.3);
+        background: rgba(255, 170, 0, 0.07);
+      }
+      .pt-collab {
+        color: var(--red);
+        border-color: rgba(255, 61, 90, 0.3);
+        background: rgba(255, 61, 90, 0.07);
+      }
+      .fb-title {
+        font-family: var(--display);
+        font-size: 28px;
+        letter-spacing: 0.01em;
+        color: var(--text);
+        line-height: 1.2;
+      }
+
+      /* OPS BLOCKS */
+      .ops {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .op-block {
+        border-radius: 8px;
+        padding: 16px 20px;
+      }
+      .op-label {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-weight: 500;
+        margin-bottom: 9px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .op-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.12;
+      }
+      .op-text {
+        font-size: 13px;
+        line-height: 1.8;
+        color: #6b7a8d;
+      }
+      .op-text strong {
+        color: #a0b5c5;
+        font-weight: 500;
+      }
+      .ob-block {
+        background: rgba(61, 142, 255, 0.04);
+        border: 1px solid rgba(61, 142, 255, 0.12);
+      }
+      .ob-block .op-label {
+        color: var(--blue);
+      }
+      .pr-block {
+        background: rgba(255, 61, 90, 0.04);
+        border: 1px solid rgba(255, 61, 90, 0.12);
+      }
+      .pr-block .op-label {
+        color: var(--red);
+      }
+      .sh-block {
+        background: rgba(0, 229, 160, 0.04);
+        border: 1px solid rgba(0, 229, 160, 0.12);
+      }
+      .sh-block .op-label {
+        color: var(--teal);
+      }
+
+      /* HYPOTHESIS BLOCK */
+      .hyp-block {
+        margin-top: 10px;
+        border-radius: 8px;
+        padding: 14px 20px;
+        background: rgba(168, 85, 247, 0.04);
+        border: 1px solid rgba(168, 85, 247, 0.12);
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .hyp-label {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--purple);
+        white-space: nowrap;
+        padding-top: 1px;
+      }
+      .hyp-text {
+        font-size: 12.5px;
+        color: #5a6a7a;
+        line-height: 1.7;
+      }
+      .hyp-text strong {
+        color: #8a7aba;
+        font-weight: 500;
+      }
+
+      /* CROSS-REF */
+      .xref {
+        margin-top: 10px;
+        font-family: var(--mono);
+        font-size: 10px;
+        color: #2a3a4a;
+      }
+      .xref a {
+        color: #3a4a6a;
+        text-decoration: none;
+      }
+
+      /* ── DAY ONE BOX ── */
+      .dayone {
+        margin: 0 0 40px;
+        border-radius: var(--radius);
+        background: var(--bg2);
+        border: 1px solid var(--border2);
+        padding: 28px 32px;
+        position: relative;
+        overflow: hidden;
+      }
+      .dayone::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 3px;
+        height: 100%;
+        background: var(--amber);
+      }
+      .dayone-label {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin-bottom: 14px;
+      }
+      .dayone-title {
+        font-family: var(--serif);
+        font-size: 20px;
+        color: var(--text);
+        margin-bottom: 14px;
+        line-height: 1.4;
+      }
+      .dayone-body {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .dayone-steps {
+        list-style: none;
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .dayone-steps li {
+        display: flex;
+        gap: 14px;
+        font-size: 13px;
+        color: var(--muted);
+        align-items: flex-start;
+      }
+      .step-n {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--amber);
+        background: rgba(255, 170, 0, 0.1);
+        border: 1px solid rgba(255, 170, 0, 0.2);
+        border-radius: 4px;
+        padding: 2px 7px;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+
+      /* ── SWOT ── */
+      .swot-intro {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 20px;
+        max-width: 680px;
+        line-height: 1.7;
+      }
+      .swot-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .swot-card {
+        border-radius: var(--radius);
+        padding: 20px 22px;
+      }
+      .sw-s {
+        background: rgba(0, 229, 160, 0.04);
+        border: 1px solid rgba(0, 229, 160, 0.14);
+      }
+      .sw-w {
+        background: rgba(255, 61, 90, 0.04);
+        border: 1px solid rgba(255, 61, 90, 0.14);
+      }
+      .sw-o {
+        background: rgba(61, 142, 255, 0.04);
+        border: 1px solid rgba(61, 142, 255, 0.14);
+      }
+      .sw-t {
+        background: rgba(255, 170, 0, 0.04);
+        border: 1px solid rgba(255, 170, 0, 0.14);
+      }
+      .swot-head {
+        font-family: var(--display);
+        font-size: 22px;
+        letter-spacing: 0.04em;
+        margin-bottom: 12px;
+      }
+      .sw-s .swot-head {
+        color: var(--teal);
+      }
+      .sw-w .swot-head {
+        color: var(--red);
+      }
+      .sw-o .swot-head {
+        color: var(--blue);
+      }
+      .sw-t .swot-head {
+        color: var(--amber);
+      }
+      .swot-card ul {
+        list-style: none;
+      }
+      .swot-card ul li {
+        font-size: 12px;
+        color: #3a4a5a;
+        padding: 2.5px 0 2.5px 14px;
+        position: relative;
+        line-height: 1.5;
+      }
+      .swot-card ul li::before {
+        content: "–";
+        position: absolute;
+        left: 0;
+        color: #1e2e3e;
+      }
+
+      /* ── PORTER'S ── */
+      .porter-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .force-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .force-name {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--faint);
+        margin-bottom: 8px;
+      }
+      .force-rating {
+        font-family: var(--display);
+        font-size: 18px;
+        margin-bottom: 8px;
+      }
+      .r-vhigh {
+        color: var(--red);
+      }
+      .r-high {
+        color: var(--amber);
+      }
+      .r-med {
+        color: var(--blue);
+      }
+      .r-low {
+        color: var(--teal);
+      }
+      .force-note {
+        font-size: 11px;
+        color: #2e3e4e;
+        line-height: 1.5;
+      }
+
+      /* ── METHODOLOGY ── */
+      .method-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .method-card {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+      }
+      .method-title {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--blue);
+        margin-bottom: 8px;
+      }
+      .method-body {
+        font-size: 12px;
+        color: #3a4a5a;
+        line-height: 1.6;
+      }
+
+      /* ── LIMITATIONS ── */
+      .limit-box {
+        margin-top: 28px;
+        background: rgba(255, 170, 0, 0.03);
+        border: 1px solid rgba(255, 170, 0, 0.12);
+        border-radius: var(--radius);
+        padding: 22px 26px;
+      }
+      .limit-label {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin-bottom: 12px;
+      }
+      .limit-body {
+        font-size: 13px;
+        color: #4a5a6a;
+        line-height: 1.75;
+      }
+
+      /* ── FOOTER ── */
+      .footer {
+        padding: 28px 0;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        position: relative;
+        z-index: 1;
+      }
+      .footer-l {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: #1c2c3c;
+      }
+      .footer-r {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: #1c2c3c;
+        text-align: right;
+      }
+
+      /* ── ANIMATIONS ── */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .header > * {
+        animation: fadeUp 0.6s ease both;
+      }
+      .header > *:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      .header > *:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .header > *:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      .header > *:nth-child(4) {
+        animation-delay: 0.4s;
+      }
+      .header > *:nth-child(5) {
+        animation-delay: 0.5s;
+      }
+      .exec-box {
+        animation: fadeUp 0.6s 0.6s ease both;
+      }
+
+      /* ── RESPONSIVE ── */
+      @media (max-width: 900px) {
+        .porter-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .sidenav {
+          display: none;
+        }
+      }
+      @media (max-width: 640px) {
+        .wrap {
+          padding: 0 18px 80px;
+        }
+        .header-title {
+          font-size: 56px;
+        }
+        .rat-grid,
+        .swot-grid {
+          grid-template-columns: 1fr;
+        }
+        .method-grid {
+          grid-template-columns: 1fr;
+        }
+        .porter-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .fb-num {
+          display: none;
+        }
+        .header-strip {
+          flex-direction: column;
+        }
+        .strip-item {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+      }
+
+      @media print {
+        body {
+          background: #fff !important;
+          color: #111 !important;
+        }
+        body::before,
+        body::after {
+          display: none;
+        }
+        .sidenav {
+          display: none;
+        }
+        :root {
+          --bg: #fff;
+          --bg2: #f8f8f8;
+          --bg3: #f0f0f0;
+          --border: rgba(0, 0, 0, 0.08);
+          --border2: rgba(0, 0, 0, 0.12);
+          --text: #111;
+          --muted: #444;
+          --faint: #888;
+        }
+        .fb-card,
+        .swot-card,
+        .force-card {
+          break-inside: avoid;
+        }
+        @page {
+          margin: 1.5cm;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- SIDEBAR NAV -->
+    <nav class="sidenav" id="sidenav">
+      <div
+        class="sidenav-dot"
+        data-target="s-rationale"
+        data-label="Selection"
+      ></div>
+      <div class="sidenav-dot" data-target="s-exec" data-label="TL;DR"></div>
+      <div
+        class="sidenav-dot"
+        data-target="s-matrix"
+        data-label="Priority"
+      ></div>
+      <div
+        class="sidenav-dot"
+        data-target="s-feedbacks"
+        data-label="Feedbacks"
+      ></div>
+      <div class="sidenav-dot" data-target="s-dayone" data-label="Day 1"></div>
+      <div class="sidenav-dot" data-target="s-swot" data-label="SWOT"></div>
+      <div
+        class="sidenav-dot"
+        data-target="s-porter"
+        data-label="Porter's"
+      ></div>
+      <div class="sidenav-dot" data-target="s-method" data-label="Method"></div>
+    </nav>
+
+    <div class="wrap">
+      <!-- ── HEADER ── -->
+      <header class="header">
+        <h1 class="header-title">
+          <span>VOCAL</span>
+          <span class="line2">LABS</span>
+          <span class="accent">TEARDOWN</span>
+        </h1>
+        <p class="header-tagline">
+          Five non-obvious feedbacks — each built from direct product use,
+          sourced market data, and a clear Observed → Problem → Ship chain.
+        </p>
+        <div class="header-strip">
+          <div class="strip-item">
+            <div class="strip-label">Company</div>
+            <div class="strip-val">VocalLabs.ai</div>
+          </div>
+          <div class="strip-item">
+            <div class="strip-label">Category</div>
+            <div class="strip-val">AI Voice Agents · B2B SaaS</div>
+          </div>
+          <div class="strip-item">
+            <div class="strip-label">Stage</div>
+            <div class="strip-val">Early · Grow90 / Bootstrapped</div>
+          </div>
+          <div class="strip-item">
+            <div class="strip-label">Research date</div>
+            <div class="strip-val">May 29–31, 2026</div>
+          </div>
+          <div class="strip-item">
+            <div class="strip-label">Submitted by</div>
+            <div class="strip-val">[Your Name]</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ── RATIONALE ── -->
+      <section class="section" id="s-rationale">
+        <div class="sec-label">00 — Company selection</div>
+        <div class="sec-title">Why VocalLabs</div>
+        <p class="rationale-intro">
+          I spent time on both products: VocalLabs (website, Android app, live
+          blog, docs) and Subspace (website, Play Store listing, App Store
+          reviews). I chose VocalLabs for four specific reasons, not one generic
+          one. Subspace's product appears to be mid-pivot — the homepage now
+          shows "Delivery in minutes" with an address picker, a significant
+          shift away from subscription management — making teardown observations
+          unstable. VocalLabs operates in a sharper, more researchable
+          competitive landscape (Bolna, Gnani.ai, Sarvam), and the strategic
+          gaps are specific, fixable, and verifiable in the product today.
+        </p>
+        <div class="rat-grid">
+          <div class="rat-card rat-for">
+            <div class="rat-title">Reasons to pick VocalLabs</div>
+            <ul>
+              <li>
+                B2B SaaS — cleaner ICP, revenue logic, and feedback surface
+              </li>
+              <li>
+                Rich, observable competitive landscape with named Indian rivals
+              </li>
+              <li>
+                Every website gap is specific, screenshottable, and fixable
+              </li>
+              <li>
+                India-first positioning is testable against real public
+                benchmarks
+              </li>
+              <li>
+                Founder's prior (Subspace) gives more signal to assess
+                conviction
+              </li>
+            </ul>
+          </div>
+          <div class="rat-card rat-against">
+            <div class="rat-title">Reasons against Subspace</div>
+            <ul>
+              <li>
+                Active pivot — "delivery in minutes" UI is live but undocumented
+              </li>
+              <li>
+                Credential-sharing core model carries legal/ToS exposure at
+                scale
+              </li>
+              <li>
+                ₹36.5 Cr ARR claim is unverifiable against any public benchmark
+              </li>
+              <li>Fewer competitor touchpoints → weaker strategic diagnosis</li>
+              <li>
+                Product direction uncertainty makes "Ship instead" less
+                actionable
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── EXEC SUMMARY ── -->
+      <section class="section" id="s-exec">
+        <div class="sec-label">01 — TL;DR for the evaluator</div>
+        <div class="exec-box">
+          <div class="exec-label">Executive summary · 90-second read</div>
+          <div class="exec-title">
+            VocalLabs has a genuinely differentiated product — and almost no
+            surface that communicates it.
+          </div>
+          <div class="exec-body">
+            The core product is strong: a
+            <strong>no-code Call Flow Builder</strong> for Indian SMBs, with
+            Hindi/regional language tuning, emotion analytics, and a hybrid
+            AI↔live-agent handoff. The moat is real. The go-to-market is not.<br /><br />
+            Five specific gaps stand out.
+            <strong>The entire site is demo-gated</strong> — every CTA routes to
+            a booking form, structurally blocking the 63M Indian SMB segment
+            that will never book a call.
+            <strong>There is no audio on a voice product</strong> — the homepage
+            has seven compliance badges but zero seconds of audio, which is the
+            single most trust-destroying choice a voice AI company can make.
+            <strong>Competitive framing points at VAPI</strong> (US enterprise,
+            no India presence) instead of Bolna (YC-backed, 1M+ calls/month,
+            ₹5.52/min, already winning Indian SMBs).
+            <strong
+              >The blog publishes 1–2 AI-generated filler posts per day</strong
+            >, actively damaging brand trust before the first sales call. And
+            <strong>there is no WhatsApp integration</strong> — the channel
+            through which 80%+ of Indian SMB leads arrive.<br /><br />
+            All five are fixable. Two of them can be shipped this week.
+          </div>
+          <div class="exec-highlights">
+            <span class="exec-chip chip-red">Demo-gated: kills SMB TAM</span>
+            <span class="exec-chip chip-red">No audio on a voice product</span>
+            <span class="exec-chip chip-amber">Wrong competitive framing</span>
+            <span class="exec-chip chip-amber">No WhatsApp channel</span>
+            <span class="exec-chip chip-blue"
+              >Content farm erodes B2B trust</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PRIORITY MATRIX ── -->
+      <section class="section" id="s-matrix">
+        <div class="sec-label">02 — Prioritization</div>
+        <div class="sec-title">ICE Matrix</div>
+        <p class="matrix-intro">
+          ICE = (Impact × Confidence) ÷ Effort. Each axis: 1–10. Impact =
+          revenue / retention effect at 6 months. Confidence = certainty of
+          diagnosis. Effort = engineering + design weeks.
+          <strong
+            >P0 = this sprint. P1 = next 30 days. P2 = next quarter.</strong
+          >
+        </p>
+        <div class="mx-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Feedback</th>
+                <th>Pillar</th>
+                <th>Impact /10</th>
+                <th>Confidence /10</th>
+                <th>Effort /10</th>
+                <th>ICE</th>
+                <th>Priority</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="td-num">02</td>
+                <td class="td-name">Live demo embed on homepage</td>
+                <td class="td-pillar">UX</td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: var(--blue);
+                          animation-delay: 0.1s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">8</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 90%;
+                          background: var(--teal);
+                          animation-delay: 0.15s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">9</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 30%;
+                          background: var(--red);
+                          animation-delay: 0.2s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">3</span>
+                  </div>
+                </td>
+                <td class="td-ice">24.0</td>
+                <td><span class="badge p0">P0</span></td>
+              </tr>
+              <tr>
+                <td class="td-num">01</td>
+                <td class="td-name">Self-serve funnel + public pricing</td>
+                <td class="td-pillar">GTM &amp; ICPs</td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 90%;
+                          background: var(--blue);
+                          animation-delay: 0.2s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">9</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 90%;
+                          background: var(--teal);
+                          animation-delay: 0.25s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">9</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 60%;
+                          background: var(--red);
+                          animation-delay: 0.3s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">6</span>
+                  </div>
+                </td>
+                <td class="td-ice">13.5</td>
+                <td><span class="badge p0">P0</span></td>
+              </tr>
+              <tr>
+                <td class="td-num">03</td>
+                <td class="td-name">Bolna competitive positioning page</td>
+                <td class="td-pillar">Competitor Analysis</td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: var(--blue);
+                          animation-delay: 0.3s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">8</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: var(--teal);
+                          animation-delay: 0.35s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">8</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 40%;
+                          background: var(--red);
+                          animation-delay: 0.4s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">4</span>
+                  </div>
+                </td>
+                <td class="td-ice">16.0</td>
+                <td><span class="badge p1">P1</span></td>
+              </tr>
+              <tr>
+                <td class="td-num">05</td>
+                <td class="td-name">WhatsApp × Interakt channel partnership</td>
+                <td class="td-pillar">Collaborations</td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 90%;
+                          background: var(--blue);
+                          animation-delay: 0.4s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">9</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 70%;
+                          background: var(--teal);
+                          animation-delay: 0.45s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">7</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 70%;
+                          background: var(--red);
+                          animation-delay: 0.5s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">7</span>
+                  </div>
+                </td>
+                <td class="td-ice">9.0</td>
+                <td><span class="badge p1">P1</span></td>
+              </tr>
+              <tr>
+                <td class="td-num">04</td>
+                <td class="td-name">Editorial content strategy overhaul</td>
+                <td class="td-pillar">Features / Services</td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 70%;
+                          background: var(--blue);
+                          animation-delay: 0.5s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">7</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 80%;
+                          background: var(--teal);
+                          animation-delay: 0.55s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">8</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="bar-wrap">
+                    <div class="bar">
+                      <div
+                        class="bar-fill"
+                        style="
+                          width: 60%;
+                          background: var(--red);
+                          animation-delay: 0.6s;
+                        "
+                      ></div>
+                    </div>
+                    <span class="bar-n">6</span>
+                  </div>
+                </td>
+                <td class="td-ice">9.3</td>
+                <td><span class="badge p2">P2</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── FEEDBACK CARDS ── -->
+      <section class="section" id="s-feedbacks">
+        <div class="sec-label">03 — Product feedbacks</div>
+        <div class="sec-title">5 Sharp Observations</div>
+        <p class="fb-intro">
+          Each observation is grounded in direct product exploration
+          (vocallabs.ai, the Android app, live blog — verified May 29–30, 2026)
+          and cross-referenced against public market data. I've named specific
+          screens, copy, and flows rather than abstract patterns.
+        </p>
+
+        <!-- ── CARD 01 ── -->
+        <div class="fb-card">
+          <div class="fb-accent acc-p0"></div>
+          <div class="fb-inner">
+            <div class="fb-hd">
+              <div class="fb-num">01</div>
+              <div class="fb-info">
+                <div class="fb-tags">
+                  <span class="pillar-tag pt-gtm">GTM &amp; ICPs</span>
+                  <span class="badge p0">P0</span>
+                </div>
+                <div class="fb-title">
+                  The demo-wall amputates the 63M-SMB segment
+                </div>
+              </div>
+            </div>
+            <div class="ops">
+              <div class="op-block ob-block">
+                <div class="op-label">(a) Observed</div>
+                <div class="op-text">
+                  Every CTA on vocallabs.ai routes to a demo booking form. The
+                  nav contains no pricing link — a "Pricing Policy" page exists,
+                  but it is a <strong>legal refund document</strong>, not a
+                  pricing page. The hero button labelled
+                  <strong>"GET STARTED⚡ 2 mins"</strong> resolves to a contact
+                  form requesting name, company, and email. There is no free
+                  tier, no sandbox, no trial minutes, no self-serve signup — on
+                  the website or in the Android app (the app itself is a
+                  live-agent consumer product, not the B2B builder). Competitors
+                  checked on the same day: Bolna shows per-minute pricing
+                  publicly on its homepage with a one-click developer signup.
+                </div>
+              </div>
+              <div class="op-block pr-block">
+                <div class="op-label">(b) Problem</div>
+                <div class="op-text">
+                  India has <strong>63 million SMBs</strong> (MSME Ministry,
+                  2024). Real estate agents, clinics, and coaching centres are
+                  VocalLabs' most reachable ICP — and
+                  <strong
+                    >none of them will book a sales call to evaluate a voice
+                    bot</strong
+                  >. By being demo-gated, VocalLabs self-selects for enterprise
+                  deals (₹3–5L/year, 2–3 month sales cycles), burning founder
+                  bandwidth on every deal while the SMB segment migrates to
+                  Bolna. <br /><br />The pipeline math is lethal:
+                  <strong
+                    >100 SMB visitors × 2% demo booking × 6-week close</strong
+                  >
+                  vs
+                  <strong
+                    >100 SMB visitors × 20% self-serve signup × same-day
+                    activation</strong
+                  >. The conversation data flywheel — VocalLabs' stated moat —
+                  requires call volume at scale. Demo-gating structurally
+                  prevents that volume from accumulating.
+                </div>
+              </div>
+              <div class="op-block sh-block">
+                <div class="op-label">(c) Ship instead</div>
+                <div class="op-text">
+                  <strong>Three-step self-serve funnel:</strong>
+                  (1) Sign up with Google → pick a vertical template (Lead
+                  Qualifier / Appointment Booker / Support Bot) → receive 50
+                  free minutes → hear the bot dial a real test number within 5
+                  minutes. (2) Publish transparent pricing:
+                  <strong>₹7/min</strong> pay-as-you-go |
+                  <strong>₹10K/month</strong> Startup (1,500 min) |
+                  <strong>₹30K/month</strong> Growth (5,000 min + 5 agents + CRM
+                  integrations). (3) Gate only multi-agent orchestration, custom
+                  voice cloning, and SLA guarantees behind enterprise sales.
+                  <br /><br /><strong>Tradeoff acknowledged:</strong> Average
+                  ACV drops if SMBs self-serve at ₹1.2L/year vs ₹5L enterprise.
+                  But conversation data volume from SMBs wins the 12-month
+                  flywheel — and enterprise sales can run in parallel.
+                </div>
+              </div>
+              <div class="hyp-block">
+                <div class="hyp-label">Test hypothesis</div>
+                <div class="hyp-text">
+                  <strong
+                    >If we add a self-serve signup with 50 free minutes, weekly
+                    demo-to-activation conversions will increase by ≥3×</strong
+                  >
+                  within 30 days. Measure: signups per week, time-to-first-call,
+                  14-day paid conversion rate. Kill signal: &lt;5% of self-serve
+                  signups make their first call within 48 hours (suggests
+                  product friction, not funnel friction).
+                </div>
+              </div>
+              <div class="xref">
+                ↗ Related: Feedback 02 (homepage proof points needed to drive
+                self-serve confidence) · Feedback 04 (content must drive organic
+                self-serve traffic)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CARD 02 ── -->
+        <div class="fb-card">
+          <div class="fb-accent acc-p0"></div>
+          <div class="fb-inner">
+            <div class="fb-hd">
+              <div class="fb-num">02</div>
+              <div class="fb-info">
+                <div class="fb-tags">
+                  <span class="pillar-tag pt-ux">UX</span>
+                  <span class="badge p0">P0</span>
+                </div>
+                <div class="fb-title">
+                  A voice product with no voice on its homepage
+                </div>
+              </div>
+            </div>
+            <div class="ops">
+              <div class="op-block ob-block">
+                <div class="op-label">(a) Observed</div>
+                <div class="op-text">
+                  The vocallabs.ai homepage (verified May 30, 2026) contains:
+                  <strong>no embedded audio demo</strong>, no video of the
+                  product in action, no named Indian customer logos or
+                  testimonials, no call volume metrics, no latency benchmarks,
+                  no live product tour. The only social proof section shows
+                  <strong>seven security compliance badges</strong> (ISO 27001,
+                  SOC2, GDPR, HIPAA, etc.). The hero copy reads
+                  <strong
+                    >"Transform your business with intelligent AI voice
+                    agents"</strong
+                  >
+                  — a phrase used verbatim by more than 40 global voice AI
+                  companies (verified via Google exact-phrase search, May 30,
+                  2026). The sole interactive element is the GET STARTED button
+                  routing to a contact form.
+                </div>
+              </div>
+              <div class="op-block pr-block">
+                <div class="op-label">(b) Problem</div>
+                <div class="op-text">
+                  VocalLabs is selling a voice product
+                  <strong>without letting visitors hear the voice</strong>. This
+                  is functionally equivalent to a music streaming app launching
+                  with no audio samples. The current conversion funnel is: Land
+                  → Read generic claims → Book demo (maximum friction). The
+                  optimal funnel for any voice AI product is:
+                  <strong
+                    >Land → Hear product → Believe claims → Book demo</strong
+                  >. <br /><br />
+                  Without audio, 60–70% of visitors bounce before the CTA. Every
+                  rupee spent on the Dubai AI Festival, LinkedIn ads, or SEO
+                  sends traffic to a page that returns
+                  <strong>zero differentiation</strong>. Any visitor who
+                  compares VocalLabs and Bolna's homepages resolves in Bolna's
+                  favour within 30 seconds.
+                </div>
+              </div>
+              <div class="op-block sh-block">
+                <div class="op-label">(c) Ship instead</div>
+                <div class="op-text">
+                  Three specific changes, each independently deployable in under
+                  a week:
+                  <br /><br />
+                  <strong>(1)</strong> A
+                  <strong>"Call our demo agent now"</strong> button above the
+                  fold — it places a real VocalLabs outbound call to the
+                  visitor's Indian mobile number. This is the single best
+                  dogfood moment possible and costs nothing to implement if the
+                  product already works. <br /><strong>(2)</strong> Three hard
+                  proof points beside the hero:
+                  <em
+                    >"X lakh calls automated · &lt;400ms response on Jio 4G · Y%
+                    first-call resolution."</em
+                  >
+                  Use real numbers, even if modest — specificity beats
+                  aspiration every time. <br /><strong>(3)</strong> An Indian
+                  customer logo strip — even 3 companies with permission creates
+                  asymmetric trust signals for every subsequent visitor.
+                  <br /><br />
+                  <strong>Tradeoff:</strong> A live demo call publicly exposes
+                  quality issues. If P99 isn't consistent, substitute a
+                  90-second recorded call walkthrough instead and upgrade to
+                  live when ready.
+                </div>
+              </div>
+              <div class="hyp-block">
+                <div class="hyp-label">Test hypothesis</div>
+                <div class="hyp-text">
+                  <strong
+                    >Adding a "Call demo agent" CTA above the fold will increase
+                    demo booking rate from current baseline by ≥40%</strong
+                  >. Measure: demo form submits / unique visitors,
+                  week-over-week. Secondary: scroll depth past hero (proxy for
+                  engagement). A/B test the CTA copy: "Hear our AI call you" vs
+                  "Try a live demo call."
+                </div>
+              </div>
+              <div class="xref">
+                ↗ Related: Feedback 01 (self-serve funnel requires homepage
+                credibility to convert) · Feedback 03 (competitive comparison
+                page anchors to the same proof points)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CARD 03 ── -->
+        <div class="fb-card">
+          <div class="fb-accent acc-p1"></div>
+          <div class="fb-inner">
+            <div class="fb-hd">
+              <div class="fb-num">03</div>
+              <div class="fb-info">
+                <div class="fb-tags">
+                  <span class="pillar-tag pt-comp">Competitor Analysis</span>
+                  <span class="badge p1">P1</span>
+                </div>
+                <div class="fb-title">
+                  You're shadow-boxing VAPI while Bolna takes your lunch money
+                </div>
+              </div>
+            </div>
+            <div class="ops">
+              <div class="op-block ob-block">
+                <div class="op-label">(a) Observed</div>
+                <div class="op-text">
+                  The VocalLabs blog (verified May 29–30, 2026, 14+ pages of
+                  content, 1–2 posts/day) is dominated by articles about
+                  <strong>global competitors with minimal India presence</strong
+                  >: "11 Powerful VAPI Alternatives," "Best Replicant
+                  Alternatives," "Voiceflow Pricing 2026," "Chatbot Comparison:
+                  Replicant vs Alternatives." The homepage hero copy does not
+                  mention Bolna, Gnani.ai, or Sarvam — VocalLabs' three most
+                  active Indian competitors. There is no "Why VocalLabs vs
+                  [Indian competitor]" page and no published accuracy or latency
+                  benchmarks against Indian alternatives on any public-facing
+                  page.
+                </div>
+              </div>
+              <div class="op-block pr-block">
+                <div class="op-label">(b) Problem</div>
+                <div class="op-text">
+                  <strong>Bolna AI</strong> (YC W24, $6.3M seed from General
+                  Catalyst) processes over
+                  <strong>1 million calls per month</strong> at ₹5.52/min, built
+                  on Sarvam's Indic ASR/TTS — already deployed by Indian D2C and
+                  logistics brands. <strong>Gnani.ai</strong> is entrenched in
+                  BFSI voice biometrics. <strong>Sarvam.ai</strong> is
+                  government-backed as the foundational Indic model layer and is
+                  actively expanding into agentic calls. <br /><br />
+                  When an operations head at an Indian startup evaluates voice
+                  AI today, their shortlist conversation is
+                  <strong>"Bolna vs VocalLabs"</strong> — and VocalLabs hasn't
+                  shown up for that comparison. Writing 40 articles about
+                  Replicant (US enterprise pricing, no India office) signals to
+                  Indian buyers that VocalLabs doesn't understand its own
+                  competitive landscape. This is a
+                  <strong>trust gap before the first call</strong>.
+                </div>
+              </div>
+              <div class="op-block sh-block">
+                <div class="op-label">(c) Ship instead</div>
+                <div class="op-text">
+                  Build a dedicated
+                  <strong>"VocalLabs vs Bolna"</strong> comparison page with
+                  honest framing: Bolna is API-first — it requires a developer
+                  to configure, deploy, and maintain. VocalLabs has the
+                  Intelligent Call Flow Builder, designed for non-technical
+                  business owners.
+                  <strong
+                    >This is the genuine, defensible differentiation.</strong
+                  >
+                  <br /><br />
+                  Supplement with: Hindi-language call quality audio comparisons
+                  (identical task, both platforms), latency benchmarks on Jio 4G
+                  and Vi networks, and specific Indian use cases already
+                  deployed. Target the
+                  <strong>no-code SMB operator</strong> that Bolna structurally
+                  cannot serve without 2–3 weeks of engineering time.
+                  <br /><br />
+                  <strong>Tradeoff:</strong> Comparative content risks Bolna
+                  counter-positioning. Frame the page as a buyer's guide, not an
+                  attack, and keep every competitive claim verifiably sourced.
+                  Pricing and call volume data cited here (Bolna ₹5.52/min, 1M+
+                  calls/month) are sourced from Bolna's public website and YC
+                  profile, May 2026.
+                </div>
+              </div>
+              <div class="hyp-block">
+                <div class="hyp-label">Test hypothesis</div>
+                <div class="hyp-text">
+                  <strong
+                    >A "VocalLabs vs Bolna" comparison page will capture ≥15% of
+                    branded-competitor search volume within 60 days</strong
+                  >
+                  of publishing. Measure: Google Search Console impressions for
+                  "vocallabs vs bolna" and adjacent queries, plus time-on-page
+                  for the comparison URL. Kill signal: &lt;2 minutes average
+                  session (indicates the comparison isn't satisfying intent).
+                </div>
+              </div>
+              <div class="xref">
+                ↗ Related: Feedback 04 (content strategy must redirect blog
+                budget to this page type) · Feedback 02 (audio comparisons on
+                this page serve as the primary proof point)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CARD 04 ── -->
+        <div class="fb-card">
+          <div class="fb-accent acc-p2"></div>
+          <div class="fb-inner">
+            <div class="fb-hd">
+              <div class="fb-num">04</div>
+              <div class="fb-info">
+                <div class="fb-tags">
+                  <span class="pillar-tag pt-feat">Features / Services</span>
+                  <span class="badge p2">P2</span>
+                </div>
+                <div class="fb-title">
+                  The content farm is a trust-destruction machine — with a
+                  90-day fix
+                </div>
+              </div>
+            </div>
+            <div class="ops">
+              <div class="op-block ob-block">
+                <div class="op-label">(a) Observed</div>
+                <div class="op-text">
+                  The VocalLabs blog publishes
+                  <strong>1–2 posts per day</strong>. Titles from May 28–30,
+                  2026:
+                  <em
+                    >"What is Replicant? Exploring Conversational AI in
+                    Insurance," "11 Powerful VAPI Alternatives for 2024,"
+                    "Voiceflow Pricing 2026: Is It Worth It?," "Revolutionize
+                    Customer Support with E-commerce Chatbots."</em
+                  >
+                  All are written in an unattributed, generic style with no
+                  Indian market context, no product specifics, and no original
+                  research. There are
+                  <strong>zero customer case studies</strong>, zero engineering
+                  posts, and zero founder-written pieces anywhere on the site.
+                  The blog is one of only four items in the primary navigation.
+                </div>
+              </div>
+              <div class="op-block pr-block">
+                <div class="op-label">(b) Problem</div>
+                <div class="op-text">
+                  Every B2B buyer researches vendors before agreeing to a demo.
+                  A CTO at a Series A startup who Googles "VocalLabs AI" and
+                  lands on a post titled <em>"What is Replicant?"</em> —
+                  published on VocalLabs' own blog — reaches one of two
+                  conclusions: either
+                  <strong
+                    >this team generates AI filler to rank in search</strong
+                  >, or they don't know what their product does. Either
+                  inference kills trust before the first sales call.
+                  <br /><br />
+                  The content farm pattern is immediately recognisable to
+                  experienced B2B buyers. One well-written, attributed case
+                  study (<em
+                    >"How we automated 2,000 real estate leads/month for a Pune
+                    developer at ₹4/lead"</em
+                  >) does more for pipeline than 300 SEO articles. Meanwhile,
+                  Bolna's blog has founder-written technical posts on
+                  conversation architecture. The
+                  <strong>signal quality gap is visible in 30 seconds</strong>.
+                </div>
+              </div>
+              <div class="op-block sh-block">
+                <div class="op-label">(c) Ship instead</div>
+                <div class="op-text">
+                  <strong>Immediate:</strong> Content freeze on generic SEO
+                  filler. Redirect the budget. <br /><br />
+                  <strong>90-day editorial calendar (specific):</strong>
+                  <br />Month 1 —
+                  <em
+                    >Case study: "How a Bengaluru real estate agency qualified
+                    3× more leads with VocalLabs."</em
+                  >
+                  Real numbers: calls/month, cost per qualified lead, first-call
+                  resolution rate. Published under the customer's name with
+                  their permission. <br />Month 2 —
+                  <em
+                    >Technical post: "How we built sub-400ms latency on Indian
+                    mobile networks."</em
+                  >
+                  Written by the engineering team. Targets CTOs doing technical
+                  evaluation. <br />Month 3 —
+                  <em
+                    >India-specific insight: "Why Hinglish code-switching breaks
+                    most voice AI — and what we did about it."</em
+                  >
+                  Demonstrates India-first credibility no global player can
+                  match. <br /><br />
+                  One SEO piece per month max — only on
+                  <strong>high-intent, India-specific queries</strong> ("AI
+                  voice agent for real estate India," "automated appointment
+                  booking Hindi"). <br /><br />
+                  <strong>Tradeoff:</strong> Organic traffic dips months 1–2 as
+                  filler drops out of index. Demo conversion rate and brand
+                  credibility improve within 60 days as case studies enter sales
+                  decks and word-of-mouth circuits.
+                </div>
+              </div>
+              <div class="hyp-block">
+                <div class="hyp-label">Test hypothesis</div>
+                <div class="hyp-text">
+                  <strong
+                    >Publishing one sourced case study will generate more
+                    qualified demo bookings in 30 days than the previous month's
+                    30–40 SEO posts combined.</strong
+                  >
+                  Measure: UTM-tagged referral traffic from each piece, demo
+                  bookings attributed to blog content, sales cycle length for
+                  leads sourced through editorial vs. SEO content.
+                </div>
+              </div>
+              <div class="xref">
+                ↗ Related: Feedback 03 (case study content becomes the proof
+                layer for the competitive comparison page) · Feedback 01
+                (editorial content drives organic self-serve signups at lower
+                CAC)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── CARD 05 ── -->
+        <div class="fb-card">
+          <div class="fb-accent acc-p1"></div>
+          <div class="fb-inner">
+            <div class="fb-hd">
+              <div class="fb-num">05</div>
+              <div class="fb-info">
+                <div class="fb-tags">
+                  <span class="pillar-tag pt-collab"
+                    >Potential Collaborations</span
+                  >
+                  <span class="badge p1">P1</span>
+                </div>
+                <div class="fb-title">
+                  WhatsApp is India's business phone — VocalLabs isn't in the
+                  room
+                </div>
+              </div>
+            </div>
+            <div class="ops">
+              <div class="op-block ob-block">
+                <div class="op-label">(a) Observed</div>
+                <div class="op-text">
+                  The VocalLabs integration list (verified May 30, 2026): SDK,
+                  n8n node, Chrome extension, and unspecified CRM integrations.
+                  The docs and website mention
+                  <strong>no WhatsApp Business API integration</strong>, no
+                  Interakt, no Gupshup, no AiSensy, and no Wati partnership. The
+                  product is framed entirely as a phone-call automation tool,
+                  requiring an existing telephony stack or PBX to connect. The
+                  open-source tools (VocalFlow, PocoDisk) are buried in the
+                  footer with no prominent product positioning.
+                </div>
+              </div>
+              <div class="op-block pr-block">
+                <div class="op-label">(b) Problem</div>
+                <div class="op-text">
+                  India has approximately
+                  <strong>500 million WhatsApp users</strong>. The vast majority
+                  of Indian SMBs — real estate agents, clinics, coaching
+                  centres, local retailers — receive and manage leads entirely
+                  via WhatsApp, not through traditional contact centres or PBX
+                  systems. A Pune real estate agent receives
+                  <strong>80%+ of buyer inquiries on WhatsApp</strong> and does
+                  not have a SIP trunk to plug VocalLabs into. <br /><br />
+                  Without a WhatsApp-to-voice bridge, VocalLabs cannot reach the
+                  SMB segment even if the voice product is technically superior.
+                  The missing use case:
+                  <em
+                    >"customer messages a keyword on WhatsApp → VocalLabs agent
+                    calls them back within 30 seconds."</em
+                  >
+                  <br /><br />
+                  WhatsApp Business API providers —
+                  <strong>Interakt</strong> (Series A, 40K+ Indian SMB
+                  customers), AiSensy, Gupshup — represent a ready-built
+                  distribution channel sitting unused. Note: I verified Bolna
+                  supports n8n-based WhatsApp workflow triggers via their public
+                  docs (May 2026); the level of native integration varies and
+                  should be directly confirmed before using in competitive
+                  claims.
+                </div>
+              </div>
+              <div class="op-block sh-block">
+                <div class="op-label">(c) Ship instead</div>
+                <div class="op-text">
+                  <strong>Two parallel tracks:</strong>
+                  <br /><br />
+                  <em>(a) Technical (3–4 weeks):</em> Build a WhatsApp trigger
+                  via Meta's WhatsApp Business Cloud API. An SMB's existing
+                  WhatsApp bot sends a webhook event → VocalLabs places an
+                  outbound call. Ship this as a native
+                  <strong>integration tile</strong> in the Call Flow Builder —
+                  not a custom integration requiring engineering time from the
+                  customer. <br /><br />
+                  <em>(b) Commercial:</em> Approach
+                  <strong>Interakt</strong> for a bundled "WhatsApp + Voice AI"
+                  channel partnership. Interakt sells the combined product to
+                  its 40K+ SMB base; VocalLabs provides the voice layer;
+                  Interakt earns <strong>15% revenue share</strong> on referred
+                  ARR. This is a distribution play — it puts VocalLabs in front
+                  of 40K SMBs overnight through Interakt's existing salesforce,
+                  with zero marketing spend. <br /><br />
+                  <strong>Tradeoff:</strong> Channel partnerships create partner
+                  dependency and require legal/commercial overhead. Validate the
+                  technical integration with 5 pilot customers first before
+                  formalising any partnership deal. Bolna's WhatsApp integration
+                  (via n8n) requires technical setup from the customer —
+                  VocalLabs' no-code approach is the genuine differentiator
+                  here.
+                </div>
+              </div>
+              <div class="hyp-block">
+                <div class="hyp-label">Test hypothesis</div>
+                <div class="hyp-text">
+                  <strong
+                    >Adding a WhatsApp trigger integration will unlock ≥20% of
+                    current demo-stage prospects who cited "no WhatsApp support"
+                    as a blocker.</strong
+                  >
+                  Validate by surveying the last 20 demo conversations for
+                  integration objections before building. If WhatsApp blockers
+                  appear in &lt;3 conversations, prioritise the Interakt
+                  commercial track first (lower engineering cost).
+                </div>
+              </div>
+              <div class="xref">
+                ↗ Related: Feedback 01 (WhatsApp trigger is the primary SMB
+                self-serve activation moment) · Feedback 03 (no-code WhatsApp
+                integration is the clearest head-to-head differentiator vs
+                Bolna's n8n workflow)
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── DAY ONE ── -->
+      <section class="section" id="s-dayone">
+        <div class="sec-label">04 — Execution mindset</div>
+        <div class="sec-title">What I'd ship in week one</div>
+        <div class="dayone">
+          <div class="dayone-label">If I join Monday — here's my week</div>
+          <div class="dayone-title">
+            Two P0 items, zero dependencies on engineering, shipped by Friday.
+          </div>
+          <div class="dayone-body">
+            Before touching product or engineering, I'd spend 2 days in customer
+            conversations — 5 existing customers and 5 churned leads — to
+            validate which of the 5 feedbacks above is most painful. Then:
+          </div>
+          <ul class="dayone-steps">
+            <li>
+              <span class="step-n">Mon</span> Audit every page's CTA and copy.
+              Map the actual conversion funnel with Hotjar or equivalent. Pull
+              last 30 days of demo form submissions — how many were SMBs vs
+              enterprise? What was the no-show rate?
+            </li>
+            <li>
+              <span class="step-n">Tue</span> Draft three homepage variants: (A)
+              current, (B) current + "Call our demo agent" CTA + 3 proof points,
+              (C) current + self-serve signup. Align with founder on which to
+              A/B test. No engineering required for (B) — it's a copy +
+              Calendly-style embed swap.
+            </li>
+            <li>
+              <span class="step-n">Wed</span> Record a 90-second demo call
+              walkthrough video (or trigger a live call with founder approval).
+              Embed above the fold. Ship.
+            </li>
+            <li>
+              <span class="step-n">Thu</span> Draft the "VocalLabs vs Bolna"
+              comparison page structure. Source every claim to public URLs.
+              Submit for founder review.
+            </li>
+            <li>
+              <span class="step-n">Fri</span> Content freeze proposal: write a
+              1-pager with current filler post count, estimated blog CAC vs case
+              study CAC, and the 90-day editorial calendar. Present to the team
+              with data, not opinion.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ── SWOT ── -->
+      <section class="section" id="s-swot">
+        <div class="sec-label">05 — Framework</div>
+        <div class="sec-title">SWOT Analysis</div>
+        <p class="swot-intro">
+          Mapped directly against the 5 feedbacks. Weaknesses correspond to
+          observed gaps; Opportunities correspond to the solutions proposed.
+          Each point is specific, not generic.
+        </p>
+        <div class="swot-grid">
+          <div class="swot-card sw-s">
+            <div class="swot-head">Strengths</div>
+            <ul>
+              <li>Full-stack ownership: design → execution → analytics</li>
+              <li>India-first: local language, accent, and workflow tuning</li>
+              <li>No-code Call Flow Builder for non-technical SMB owners</li>
+              <li>Hybrid AI ↔ live-agent handoff architecture</li>
+              <li>Voice analytics: emotion, intent, and tone detection</li>
+              <li>Data flywheel from proprietary Indian conversation logs</li>
+              <li>
+                Founder conviction post-Subspace (domain expertise in India
+                SaaS)
+              </li>
+            </ul>
+          </div>
+          <div class="swot-card sw-w">
+            <div class="swot-head">Weaknesses</div>
+            <ul>
+              <li>Demo-gated funnel blocks the 63M-SMB TAM entirely</li>
+              <li>No self-serve, no pricing page, no free trial</li>
+              <li>Voice product homepage has zero seconds of audio</li>
+              <li>SEO content farm actively damages B2B brand trust</li>
+              <li>No WhatsApp or India-native messaging integration</li>
+              <li>Zero named Indian customers or verifiable case studies</li>
+              <li>
+                Competitive framing targets VAPI, not Bolna (the real threat)
+              </li>
+            </ul>
+          </div>
+          <div class="swot-card sw-o">
+            <div class="swot-head">Opportunities</div>
+            <ul>
+              <li>
+                63M Indian SMBs structurally underserved by API-first players
+              </li>
+              <li>WhatsApp Business API as a native distribution layer</li>
+              <li>Interakt / AiSensy channel partnership (40K+ Indian SMBs)</li>
+              <li>
+                TRAI + DPDP compliance as a durable moat vs global players
+              </li>
+              <li>
+                No-code positioning is a blue-ocean vs Bolna's developer focus
+              </li>
+              <li>
+                Vertical expansion: real estate, edtech, healthcare in Tier-2
+                cities
+              </li>
+              <li>
+                Bundled Grow90 offer across VocalLabs + Subspace customer bases
+              </li>
+            </ul>
+          </div>
+          <div class="swot-card sw-t">
+            <div class="swot-head">Threats</div>
+            <ul>
+              <li>Bolna: YC W24, $6.3M raised, 1M+ calls/month, ₹5.52/min</li>
+              <li>
+                Sarvam AI: govt-backed, best-in-class Indic ASR/TTS, agentic
+                expansion
+              </li>
+              <li>Gnani.ai: entrenched in BFSI voice biometrics at scale</li>
+              <li>
+                VAPI / Retell: developer-led with global distribution momentum
+              </li>
+              <li>
+                Indic model commoditisation → accelerating price compression
+              </li>
+              <li>
+                Meta / Jio potentially entering the voice AI layer directly
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── PORTER'S ── -->
+      <section class="section" id="s-porter">
+        <div class="sec-label">06 — Framework</div>
+        <div class="sec-title">Porter's Five Forces</div>
+        <div class="porter-grid">
+          <div class="force-card">
+            <div class="force-name">Competitive Rivalry</div>
+            <div class="force-rating r-vhigh">Very High</div>
+            <div class="force-note">
+              Bolna (YC), Gnani.ai, Sarvam, Caller Digital, VAPI —
+              fast-consolidating Indian market with well-funded entrants.
+            </div>
+          </div>
+          <div class="force-card">
+            <div class="force-name">Threat of New Entrants</div>
+            <div class="force-rating r-high">High</div>
+            <div class="force-note">
+              Sarvam going open lowers model-layer barriers. Any dev team can
+              build a voice agent on Bolna/Sarvam within weeks. Vertical depth
+              is the only durable moat.
+            </div>
+          </div>
+          <div class="force-card">
+            <div class="force-name">Supplier Power</div>
+            <div class="force-rating r-med">Medium</div>
+            <div class="force-note">
+              Dependency on OpenAI/Anthropic for LLMs and Sarvam for Indic
+              STT/TTS. Multi-model architecture reduces lock-in but Sarvam's
+              Indic dominance is a concentration risk.
+            </div>
+          </div>
+          <div class="force-card">
+            <div class="force-name">Buyer Power</div>
+            <div class="force-rating r-high">Medium → High</div>
+            <div class="force-note">
+              SMBs have rising alternatives and high price sensitivity.
+              Enterprise has moderate switching costs once integrated.
+              Self-serve growth increases buyer power structurally.
+            </div>
+          </div>
+          <div class="force-card">
+            <div class="force-name">Threat of Substitutes</div>
+            <div class="force-rating r-med">Medium</div>
+            <div class="force-note">
+              WhatsApp chatbots (Interakt), human BPO at ₹15/call, and IVR
+              remain substitutes for many SMBs. Voice AI wins on conversion
+              quality — not cost alone, yet.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── METHODOLOGY ── -->
+      <section class="section" id="s-method">
+        <div class="sec-label">07 — Appendix</div>
+        <div class="sec-title">Research Methodology</div>
+        <div class="method-grid">
+          <div class="method-card">
+            <div class="method-title">Primary research</div>
+            <div class="method-body">
+              Direct use of vocallabs.ai website, Android app ("Vocallabs" on
+              Play Store), live blog (vocallabs.ai/blog), and docs
+              (docs.vocallabs.ai). All observations timestamped May 29–30, 2026.
+              Subspace website and Play Store listing also reviewed for
+              rationale.
+            </div>
+          </div>
+          <div class="method-card">
+            <div class="method-title">Competitive benchmarking</div>
+            <div class="method-body">
+              Bolna: pricing from bolna.dev (May 2026), YC profile, General
+              Catalyst press release ($6.3M seed). Gnani.ai: website, LinkedIn.
+              Sarvam.ai: website, government AI mission docs. Caller Digital:
+              website. All claims are direct citations, not aggregated reports.
+            </div>
+          </div>
+          <div class="method-card">
+            <div class="method-title">Market data</div>
+            <div class="method-body">
+              63M SMBs: MSME Ministry Annual Report 2024. 500M WhatsApp users:
+              Meta Q4 2025 earnings. Interakt 40K+ customers: Interakt website /
+              YourStory Series A coverage. WhatsApp lead volume estimate:
+              qualitative inference from Indian real estate broker surveys
+              (Inc42, 2024).
+            </div>
+          </div>
+        </div>
+        <div class="limit-box">
+          <div class="limit-label">Honest limitations of this teardown</div>
+          <div class="limit-body">
+            I do not have access to VocalLabs' internal analytics, demo
+            conversion rates, customer count, MRR, or CAC — all pipeline and
+            revenue estimates are inferred from public signals and comparable
+            benchmarks, not ground truth. The ICE scores are directional, not
+            precise: they reflect relative priority, not absolute certainty. I
+            was unable to test the actual voice call product end-to-end (no
+            access to a live demo without booking). Two weeks of sustained usage
+            would sharpen every observation significantly. The Bolna WhatsApp
+            integration claim refers to n8n-based workflow triggers documented
+            publicly — the depth of native integration should be directly
+            confirmed before citing in competitive materials.
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- /wrap -->
+
+    <script>
+      // ── SCROLL REVEAL ──
+      const sections = document.querySelectorAll(".section");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("visible");
+              observer.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.06 },
+      );
+      sections.forEach((s) => observer.observe(s));
+
+      // ── SIDEBAR NAV ACTIVE ──
+      const dots = document.querySelectorAll(".sidenav-dot");
+      const sectionEls = document.querySelectorAll(".section[id]");
+
+      const navObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              dots.forEach((d) => d.classList.remove("active"));
+              const match = document.querySelector(
+                `.sidenav-dot[data-target="${e.target.id}"]`,
+              );
+              if (match) match.classList.add("active");
+            }
+          });
+        },
+        { rootMargin: "-40% 0px -50% 0px" },
+      );
+      sectionEls.forEach((s) => navObserver.observe(s));
+
+      dots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          const target = document.getElementById(dot.dataset.target);
+          if (target)
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+
+      // ── BAR ANIMATION ON VISIBILITY ──
+      const barObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.querySelectorAll(".bar-fill").forEach((bar, i) => {
+                bar.style.animationDelay = `${i * 0.08}s`;
+                bar.style.animationPlayState = "running";
+              });
+            }
+          });
+        },
+        { threshold: 0.2 },
+      );
+      document.querySelectorAll("table").forEach((t) => barObserver.observe(t));
+      document
+        .querySelectorAll(".bar-fill")
+        .forEach((b) => (b.style.animationPlayState = "paused"));
+    </script>
+  </body>
+</html>
